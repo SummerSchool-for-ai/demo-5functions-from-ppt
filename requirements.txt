@@ -6,7 +6,7 @@ flask==3.0.3
 flask-cors==4.0.0
 
 # AI调用
-openai==1.30.0
+openai>=1.40.0
 
 # PDF解析（推荐pdfplumber，备选PyPDF2）
 pdfplumber==0.11.0
