@@ -80,6 +80,9 @@ def generate_copy():
     except Exception as e:
         return jsonify({"success": False, "error": f"AI 生成失败：{str(e)}"}), 500
 
+    if isinstance(result, str) and result.startswith("[请求失败]"):
+        return jsonify({"success": False, "error": result.split("\n")[0].strip()}), 500
+
     return jsonify({
         "success": True,
         "result": result
@@ -121,6 +124,9 @@ def variant_copy():
         )
     except Exception as e:
         return jsonify({"success": False, "error": f"AI 生成失败：{str(e)}"}), 500
+
+    if isinstance(result, str) and result.startswith("[请求失败]"):
+        return jsonify({"success": False, "error": result.split("\n")[0].strip()}), 500
 
     return jsonify({
         "success": True,
@@ -169,6 +175,9 @@ def benchmark_copy():
     except Exception as e:
         return jsonify({"success": False, "error": f"AI 生成失败：{str(e)}"}), 500
 
+    if isinstance(result, str) and result.startswith("[请求失败]"):
+        return jsonify({"success": False, "error": result.split("\n")[0].strip()}), 500
+
     return jsonify({
         "success": True,
         "result": result
@@ -210,6 +219,9 @@ def rewrite_copy():
     except Exception as e:
         return jsonify({"success": False, "error": f"AI 改写失败：{str(e)}"}), 500
 
+    if isinstance(result, str) and result.startswith("[请求失败]"):
+        return jsonify({"success": False, "error": result.split("\n")[0].strip()}), 500
+
     return jsonify({
         "success": True,
         "result": result
@@ -248,6 +260,9 @@ def selling_points():
         )
     except Exception as e:
         return jsonify({"success": False, "error": f"AI 提取失败：{str(e)}"}), 500
+
+    if isinstance(result, str) and result.startswith("[请求失败]"):
+        return jsonify({"success": False, "error": result.split("\n")[0].strip()}), 500
 
     return jsonify({"success": True, "result": result})
 
@@ -288,5 +303,8 @@ def score_copy():
         )
     except Exception as e:
         return jsonify({"success": False, "error": f"AI 评分失败：{str(e)}"}), 500
+
+    if isinstance(result, str) and result.startswith("[请求失败]"):
+        return jsonify({"success": False, "error": result.split("\n")[0].strip()}), 500
 
     return jsonify({"success": True, "result": result})
