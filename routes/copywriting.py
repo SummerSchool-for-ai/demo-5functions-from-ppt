@@ -30,8 +30,8 @@ SYSTEM_PROMPT = """你是一位资深文案策划师。用户会给你一个场�
 
 # 长度档位 → 字数提示
 LENGTH_HINTS = {
-    "slogan": "每条控制在一句话以内（不超过20字），像广告标语/Slogan",
-    "short": "每条控制在50字以内，简短精炼",
+    "slogan": "每条文案严格控制在20字以内（仅文案本身，不含适用场景说明），必须是精炼的广告标语/Slogan",
+    "short": "每条文案严格控制在50字以内（仅文案本身，不含适用场景说明），简短精炼",
     "medium": "每条控制在150字左右",
     "long": "每条控制在300字以上，内容充实详细",
 }
@@ -218,3 +218,81 @@ def rewrite_copy():
         "success": True,
         "result": result
     })
+
+
+@copywriting_bp.route('/selling-points', methods=['POST'])
+def selling_points():
+    """
+    卖点提取接口：从产品/场景描述中提炼核心营销卖点
+    请求体：{ "scene": "产品/场景描述" }
+    返回：{ "success": true, "result": "卖点列表(Markdown 有序列表)" }
+    """
+    data = request.get_json()
+    if not data or 'scene' not in data:
+        return jsonify({"success": False, "error": "请提供产品/场景描述，字段名：scene"}), 400
+
+    scene = data['scene'].strip()
+    if len(scene) < 5:
+        return jsonify({"success": False, "error": "描述过短，请提供更完整的信息"}), 400
+
+    user_prompt = (
+        "请从以下产品/场景描述中提炼 4-6 个最有潜力的核心卖点（用于营销文案）。\n"
+        "每个卖点用一句话精准概括，并简注其打动的人群/场景。只输出真正有差异化的卖点，避免空话。\n\n"
+        f"描述：{scene}"
+    )
+
+    try:
+        result = ai_service.chat(
+            system_prompt=(
+                "你是资深营销策划师，擅长挖掘产品差异化卖点。"
+                "请用 Markdown 有序列表输出，每个卖点一行，格式：**卖点标题**：一句话说明（人群/场景）。用中文回答。"
+            ),
+            user_prompt=user_prompt,
+            temperature=0.6,
+            strict=True,
+        )
+    except Exception as e:
+        return jsonify({"success": False, "error": f"AI 提取失败：{str(e)}"}), 500
+
+    return jsonify({"success": True, "result": result})
+
+
+@copywriting_bp.route('/score', methods=['POST'])
+def score_copy():
+    """
+    文案评分接口：多维度打分 + 优化建议
+    请求体：{ "text": "文案内容", "scene": "场景(可选)" }
+    返回：{ "success": true, "result": "评分+建议(Markdown)" }
+    """
+    data = request.get_json()
+    if not data or 'text' not in data:
+        return jsonify({"success": False, "error": "请提供待评分的文案"}), 400
+
+    text = data['text'].strip()
+    if len(text) < 2:
+        return jsonify({"success": False, "error": "文案过短"}), 400
+
+    scene = (data.get('scene') or '').strip()
+    user_prompt = f"请对以下文案进行专业评分：\n\n文案：\n{text}\n"
+    if scene:
+        user_prompt += f"\n背景场景：{scene}\n"
+
+    try:
+        result = ai_service.chat(
+            system_prompt=(
+                "你是资深文案评审专家。请按下列维度对文案打分（每项 1-10 分），并给出总分与优化建议：\n"
+                "1. **吸引力**（开头是否抓人、能否驻足）\n"
+                "2. **记忆点**（是否有独特表达/金句/比喻）\n"
+                "3. **合规性**（是否含违禁词/夸大承诺）\n"
+                "4. **传播性**（是否易引发共鸣/分享）\n"
+                "请用 Markdown 输出：先用表格列出各维度得分，再给「**总分：XX/40**」，"
+                "最后用 2-3 条具体可执行的优化建议。用中文回答。" + COMPLIANCE_RULE
+            ),
+            user_prompt=user_prompt,
+            temperature=0.5,
+            strict=True,
+        )
+    except Exception as e:
+        return jsonify({"success": False, "error": f"AI 评分失败：{str(e)}"}), 500
+
+    return jsonify({"success": True, "result": result})

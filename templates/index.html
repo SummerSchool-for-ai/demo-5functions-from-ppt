@@ -570,6 +570,11 @@
                                     <button type="button" class="style-tag px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface-variant text-xs" data-style="活泼有趣" onclick="selectStyle(this)">活泼有趣</button>
                                     <button type="button" class="style-tag px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface-variant text-xs" data-style="高端奢华" onclick="selectStyle(this)">高端奢华</button>
                                 </div>
+                                <div class="flex items-center gap-2 mt-2">
+                                    <input id="custom-style-input" type="text" placeholder="自定义风格（如：赛博朋克/治愈系），回车添加" class="flex-grow bg-surface-container border border-outline-variant rounded-lg text-xs py-1.5 px-2 focus:ring-1 focus:ring-primary focus:outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomStyle();}">
+                                    <button type="button" onclick="addCustomStyle()" class="px-2 py-1.5 text-xs border border-outline-variant rounded-lg hover:bg-surface-container transition-colors whitespace-nowrap">+ 添加</button>
+                                </div>
+                                <div id="custom-style-tags" class="flex flex-wrap gap-1.5 mt-1.5"></div>
                             </div>
 
                             <div>
@@ -580,6 +585,24 @@
                                 </button>
                                 <div id="benchmark-box" class="hidden mt-1.5">
                                     <textarea id="competitor-input" class="w-full bg-surface-container border border-outline-variant rounded-xl text-sm py-2 px-3 focus:ring-1 focus:ring-primary focus:outline-none resize-none min-h-[60px]" placeholder="粘贴竞品/对手的文案，AI 会分析并生成比它更出彩的版本…"></textarea>
+                                </div>
+                            </div>
+
+                            <div>
+                                <button type="button" onclick="toggleSellingPointsBox()" class="text-xs font-semibold text-on-surface-variant flex items-center gap-1 hover:text-primary transition-colors">
+                                    <span class="material-symbols-outlined text-[16px]">lightbulb</span>
+                                    <span>提取卖点（可选）</span>
+                                    <span id="sp-chevron" class="material-symbols-outlined text-[16px]">expand_more</span>
+                                </button>
+                                <div id="selling-points-box" class="hidden mt-1.5">
+                                    <div class="flex gap-2 mb-2">
+                                        <button type="button" onclick="extractSellingPoints()" class="px-3 py-1.5 bg-primary text-on-primary rounded-lg text-xs font-semibold hover:opacity-90">提取核心卖点</button>
+                                        <button type="button" onclick="appendSellingPoints()" class="px-3 py-1.5 text-xs border border-outline-variant rounded-lg hover:bg-surface-container transition-colors">追加到描述</button>
+                                    </div>
+                                    <div id="sp-loading" class="hidden text-xs text-primary flex items-center gap-1.5">
+                                        <span class="material-symbols-outlined animate-spin text-[14px]">progress_activity</span>正在提取卖点…
+                                    </div>
+                                    <div id="sp-result" class="hidden text-xs leading-relaxed bg-surface-container border border-outline-variant rounded-xl p-3 max-h-[200px] overflow-y-auto"></div>
                                 </div>
                             </div>
                             
@@ -1291,17 +1314,98 @@
     }
 
     // ============== 2. Copywriting Generation ==============
-    let selectedStyle = '';
+    let selectedStyles = [];
+    let customStyles = [];
     let currentCopyResultText = '';
     let currentSchemes = [];
     let rewriteResults = {};
     let variantResults = {};
     let lastCopyParams = null;
 
+    function getCombinedStyle() {
+        const all = [...selectedStyles, ...customStyles];
+        return all.length ? all.join('、') : '';
+    }
+
     function selectStyle(btn) {
-        document.querySelectorAll('.style-tag').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        selectedStyle = btn.dataset.style;
+        const s = btn.dataset.style;
+        btn.classList.toggle('selected');
+        if (btn.classList.contains('selected')) {
+            if (!selectedStyles.includes(s)) selectedStyles.push(s);
+        } else {
+            selectedStyles = selectedStyles.filter(x => x !== s);
+        }
+    }
+
+    function addCustomStyle() {
+        const inp = document.getElementById('custom-style-input');
+        const v = (inp && inp.value || '').trim();
+        if (inp) inp.value = '';
+        if (!v || customStyles.includes(v) || selectedStyles.includes(v)) return;
+        customStyles.push(v);
+        renderCustomStyles();
+    }
+
+    function removeCustomStyle(idx) {
+        customStyles.splice(idx, 1);
+        renderCustomStyles();
+    }
+
+    function renderCustomStyles() {
+        const box = document.getElementById('custom-style-tags');
+        if (!box) return;
+        box.innerHTML = customStyles.map((s, i) =>
+            `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-primary-fixed/60 text-primary text-xs font-medium">${escapeHtml(s)}<button onclick="removeCustomStyle(${i})" class="hover:opacity-70 -mr-1"><span class="material-symbols-outlined text-[14px]">close</span></button></span>`
+        ).join('');
+    }
+
+    function toggleSellingPointsBox() {
+        const box = document.getElementById('selling-points-box');
+        const ch = document.getElementById('sp-chevron');
+        const hidden = box.classList.toggle('hidden');
+        if (ch) ch.textContent = hidden ? 'expand_more' : 'expand_less';
+    }
+
+    async function extractSellingPoints() {
+        const scene = document.getElementById('scene-input').value.trim();
+        if (scene.length < 5) { showError('copy', '请先在下方输入产品/场景描述'); return; }
+        hideError('copy');
+        const loading = document.getElementById('sp-loading');
+        const result = document.getElementById('sp-result');
+        loading.classList.remove('hidden');
+        result.classList.add('hidden');
+        try {
+            const response = await fetch('/api/copywriting/selling-points', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ scene }),
+            });
+            const data = await response.json();
+            if (response.ok && data.success) {
+                result.innerHTML = `<div class="markdown-content">${renderMarkdown(data.result)}</div>`;
+                result.classList.remove('hidden');
+                window._lastSellingPoints = data.result;
+            } else {
+                result.innerHTML = `<div class="text-on-error-container">${escapeHtml(data.error || '提取失败')}</div>`;
+                result.classList.remove('hidden');
+            }
+        } catch (e) {
+            result.innerHTML = `<div class="text-on-error-container">网络连接异常</div>`;
+            result.classList.remove('hidden');
+        } finally {
+            loading.classList.add('hidden');
+        }
+    }
+
+    function appendSellingPoints() {
+        if (!window._lastSellingPoints) { showError('copy', '请先点击「提取核心卖点」'); return; }
+        hideError('copy');
+        const inp = document.getElementById('scene-input');
+        // 先移除已追加过的卖点段，避免重复点击导致内容累积
+        let cur = inp.value.replace(/\n*核心卖点参考：[\s\S]*$/, '').trim();
+        const plain = stripMarkdown(window._lastSellingPoints);
+        inp.value = (cur + '\n\n核心卖点参考：\n' + plain).trim();
+        showToast('已追加到场景描述');
     }
 
     function clearCopyInput() {
@@ -1309,7 +1413,15 @@
         document.getElementById('count-select').value = '5';
         document.getElementById('competitor-input').value = '';
         document.querySelectorAll('.style-tag').forEach(b => b.classList.remove('selected'));
-        selectedStyle = '';
+        selectedStyles = [];
+        customStyles = [];
+        renderCustomStyles();
+        // 清空卖点提取区，避免残留
+        window._lastSellingPoints = null;
+        const spResult = document.getElementById('sp-result');
+        if (spResult) { spResult.classList.add('hidden'); spResult.innerHTML = ''; }
+        const spLoading = document.getElementById('sp-loading');
+        if (spLoading) spLoading.classList.add('hidden');
         hideCopyResult();
         hideError('copy');
     }
@@ -1332,7 +1444,7 @@
         const url = isBenchmark ? '/api/copywriting/benchmark' : '/api/copywriting/generate';
         const payload = isBenchmark
             ? { competitor, scene, count: parseInt(count) }
-            : { scene, style: selectedStyle || '默认风格', count: parseInt(count), length };
+            : { scene, style: getCombinedStyle() || '默认风格', count: parseInt(count), length };
         lastCopyParams = { url, payload };
 
         document.getElementById('copy-loading-state').classList.remove('hidden');
@@ -1353,10 +1465,10 @@
 
                 saveHistory({
                     tool: 'copywriting',
-                    title: (isBenchmark ? '竞品对标 - ' : '文案生成 - ') + (selectedStyle || '默认') + ' - ' + new Date().toLocaleString('zh-CN'),
+                    title: (isBenchmark ? '竞品对标 - ' : '文案生成 - ') + (getCombinedStyle() || '默认') + ' - ' + new Date().toLocaleString('zh-CN'),
                     input_text: scene || competitor,
                     output_text: currentCopyResultText,
-                    meta: { style: selectedStyle || '默认', count: parseInt(count), mode: isBenchmark ? 'benchmark' : 'generate' },
+                    meta: { style: getCombinedStyle() || '默认', count: parseInt(count), mode: isBenchmark ? 'benchmark' : 'generate' },
                 });
             } else {
                 showError('copy', data.error || '生成失败');
@@ -1428,6 +1540,41 @@
         copyText(plainifySchemes());
     }
 
+    async function scoreScheme(index) {
+        const scheme = currentSchemes[index];
+        if (!scheme) return;
+        const scene = document.getElementById('scene-input').value.trim();
+        const loading = document.getElementById(`score-loading-${index}`);
+        const resultBox = document.getElementById(`score-result-${index}`);
+        loading.classList.remove('hidden');
+        resultBox.classList.add('hidden');
+        try {
+            const response = await fetch('/api/copywriting/score', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: scheme.content, scene }),
+            });
+            const data = await response.json();
+            if (response.ok && data.success) {
+                resultBox.innerHTML = `
+                    <div class="flex items-center gap-1.5 mb-2 text-primary text-xs font-semibold">
+                        <span class="material-symbols-outlined text-[16px]">insights</span><span>AI 多维点评</span>
+                    </div>
+                    <div class="markdown-content text-sm leading-relaxed">${renderMarkdown(data.result)}</div>
+                `;
+                resultBox.classList.remove('hidden');
+            } else {
+                resultBox.innerHTML = `<div class="text-xs text-on-error-container">${escapeHtml(data.error || '评分失败')}</div>`;
+                resultBox.classList.remove('hidden');
+            }
+        } catch (e) {
+            resultBox.innerHTML = `<div class="text-xs text-on-error-container">网络连接异常</div>`;
+            resultBox.classList.remove('hidden');
+        } finally {
+            loading.classList.add('hidden');
+        }
+    }
+
     function showCopyResults(results, mode) {
         const container = document.getElementById('copy-result-list');
         container.innerHTML = '';
@@ -1477,6 +1624,9 @@
                                 <button onclick="variantScheme(${index})" class="text-primary text-xs flex items-center gap-1 hover:underline font-semibold">
                                     <span class="material-symbols-outlined text-[16px]">auto_awesome_motion</span><span>生成相似</span>
                                 </button>
+                                <button onclick="scoreScheme(${index})" class="text-primary text-xs flex items-center gap-1 hover:underline font-semibold">
+                                    <span class="material-symbols-outlined text-[16px]">insights</span><span>AI 点评</span>
+                                </button>
                             </div>
                             <div id="rewrite-box-${index}" class="hidden mt-3 p-3 rounded-xl bg-surface-container border border-outline-variant">
                                 <label class="block text-xs font-semibold text-on-surface-variant mb-1.5">改写为什么风格？</label>
@@ -1498,6 +1648,10 @@
                                 <span class="material-symbols-outlined animate-spin text-[14px]">progress_activity</span><span>正在生成相似文案…</span>
                             </div>
                             <div id="variant-result-${index}" class="hidden mt-3 p-3 rounded-xl bg-surface-container border border-outline-variant"></div>
+                            <div id="score-loading-${index}" class="hidden mt-3 text-xs text-primary flex items-center gap-1.5">
+                                <span class="material-symbols-outlined animate-spin text-[14px]">progress_activity</span><span>正在评分…</span>
+                            </div>
+                            <div id="score-result-${index}" class="hidden mt-3 p-3 rounded-xl bg-primary-fixed/20 border border-primary/30"></div>
                         </div>
                     </div>
                 `;
@@ -1673,17 +1827,26 @@
 
     function parseMarkdownSchemes(text) {
         if (!text) return [];
-        const splitRegex = /(#{1,3}\s*方案[\u4e00-\u9fa5\d]+[^\n]*|方案[\u4e00-\u9fa5\d]+[:：][^\n]*)/g;
+        // 识别多种方案标题词，避免"风格X/选项X"被当成独立分类而与内容拆散
+        const WORDS = '方案|风格|选项|版本|类型|方向|创意|思路';
+        const splitRegex = new RegExp(
+            '(#{1,3}\\s*(?:' + WORDS + ')[\\u4e00-\\u9fa5\\d]+[^\\n]*' +
+            '|(?:' + WORDS + ')[\\u4e00-\\u9fa5\\d]+[:：][^\\n]*)', 'g'
+        );
+        const headingTest = new RegExp('^(#{1,3}\\s*(?:' + WORDS + ')|(?:' + WORDS + ')[\\u4e00-\\u9fa5\\d]+[:：])');
         const parts = text.split(splitRegex);
         const schemes = [];
         let hasHeading = false;
+        const chineseNums = ['一', '二', '三', '四', '五', '六', '七', '八'];
 
         for (let i = 0; i < parts.length; i++) {
             let part = parts[i];
             if (!part) continue;
-            if (/^(#{1,3}\s*方案|方案[\u4e00-\u9fa5\d]+[:：])/.test(part)) {
+            if (headingTest.test(part)) {
                 hasHeading = true;
                 let title = part.replace(/^#{1,3}\s*/, '').trim().replace(/[:：]\s*$/, '');
+                // 统一显示为"方案X"，让风格信息归入方案而非独立成类
+                title = title.replace(/^(风格|选项|版本|类型|方向|创意|思路)(?=[\u4e00-\u9fa5\d]+)/, '方案');
                 schemes.push({ title, content: '' });
             } else if (hasHeading && schemes.length > 0) {
                 part = part.replace(/^---\s*$/gm, '').trim();
@@ -1692,12 +1855,25 @@
                 }
             }
         }
+        // fallback：没有方案/风格标题时，优先按 markdown 标题行分隔（标题+内容绑定，不拆散）
         if (schemes.length === 0 && text.trim()) {
-            const paras = text.split(/\n\s*\n+/).map(p => p.trim()).filter(Boolean);
-            const chineseNums = ['一', '二', '三', '四', '五'];
-            paras.forEach((p, i) => {
-                schemes.push({ title: `方案${chineseNums[i] || (i + 1)}`, content: p });
-            });
+            const segs = text.split(/^(#{2,4}\s+.+)$/gm);
+            const blocks = [];
+            for (let i = 0; i < segs.length; i++) {
+                if (/^#{2,4}\s+/.test(segs[i])) {
+                    const body = (segs[i + 1] || '').trim();
+                    if (body) blocks.push({ title: segs[i].replace(/^#{2,4}\s*/, '').trim(), content: body });
+                    i++;
+                }
+            }
+            if (blocks.length > 0) {
+                blocks.forEach((b, i) => schemes.push({ title: b.title || `方案${chineseNums[i] || (i + 1)}`, content: b.content }));
+            } else {
+                const paras = text.split(/\n\s*\n+/).map(p => p.trim()).filter(Boolean);
+                paras.forEach((p, i) => {
+                    schemes.push({ title: `方案${chineseNums[i] || (i + 1)}`, content: p });
+                });
+            }
         }
         schemes.forEach(s => s.content = s.content.trim());
         return schemes;
