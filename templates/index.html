@@ -570,6 +570,40 @@
                                     <button type="button" class="style-tag px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface-variant text-xs" data-style="活泼有趣" onclick="selectStyle(this)">活泼有趣</button>
                                     <button type="button" class="style-tag px-3 py-1.5 rounded-lg border border-outline-variant text-on-surface-variant text-xs" data-style="高端奢华" onclick="selectStyle(this)">高端奢华</button>
                                 </div>
+                                <div class="flex items-center gap-2 mt-2">
+                                    <input id="custom-style-input" type="text" placeholder="自定义风格（如：赛博朋克/治愈系），回车添加" class="flex-grow bg-surface-container border border-outline-variant rounded-lg text-xs py-1.5 px-2 focus:ring-1 focus:ring-primary focus:outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomStyle();}">
+                                    <button type="button" onclick="addCustomStyle()" class="px-2 py-1.5 text-xs border border-outline-variant rounded-lg hover:bg-surface-container transition-colors whitespace-nowrap">+ 添加</button>
+                                </div>
+                                <div id="custom-style-tags" class="flex flex-wrap gap-1.5 mt-1.5"></div>
+                            </div>
+
+                            <div>
+                                <button type="button" onclick="toggleBenchmarkBox()" class="text-xs font-semibold text-on-surface-variant flex items-center gap-1 hover:text-primary transition-colors">
+                                    <span class="material-symbols-outlined text-[16px]">compare_arrows</span>
+                                    <span>对标竞品（可选）</span>
+                                    <span id="benchmark-chevron" class="material-symbols-outlined text-[16px]">expand_more</span>
+                                </button>
+                                <div id="benchmark-box" class="hidden mt-1.5">
+                                    <textarea id="competitor-input" class="w-full bg-surface-container border border-outline-variant rounded-xl text-sm py-2 px-3 focus:ring-1 focus:ring-primary focus:outline-none resize-none min-h-[60px]" placeholder="粘贴竞品/对手的文案，AI 会分析并生成比它更出彩的版本…"></textarea>
+                                </div>
+                            </div>
+
+                            <div>
+                                <button type="button" onclick="toggleSellingPointsBox()" class="text-xs font-semibold text-on-surface-variant flex items-center gap-1 hover:text-primary transition-colors">
+                                    <span class="material-symbols-outlined text-[16px]">lightbulb</span>
+                                    <span>提取卖点（可选）</span>
+                                    <span id="sp-chevron" class="material-symbols-outlined text-[16px]">expand_more</span>
+                                </button>
+                                <div id="selling-points-box" class="hidden mt-1.5">
+                                    <div class="flex gap-2 mb-2">
+                                        <button type="button" onclick="extractSellingPoints()" class="px-3 py-1.5 bg-primary text-on-primary rounded-lg text-xs font-semibold hover:opacity-90">提取核心卖点</button>
+                                        <button type="button" onclick="appendSellingPoints()" class="px-3 py-1.5 text-xs border border-outline-variant rounded-lg hover:bg-surface-container transition-colors">追加到描述</button>
+                                    </div>
+                                    <div id="sp-loading" class="hidden text-xs text-primary flex items-center gap-1.5">
+                                        <span class="material-symbols-outlined animate-spin text-[14px]">progress_activity</span>正在提取卖点…
+                                    </div>
+                                    <div id="sp-result" class="hidden text-xs leading-relaxed bg-surface-container border border-outline-variant rounded-xl p-3 max-h-[200px] overflow-y-auto"></div>
+                                </div>
                             </div>
                             
                             <div class="interactive-input-box border border-outline-variant rounded-[1.5rem] p-3 shadow-sm focus-within:ring-1 focus-within:ring-primary transition-all">
@@ -580,6 +614,14 @@
                                         <select id="count-select" class="bg-surface-container border border-outline-variant rounded-xl text-xs py-1 px-2 focus:ring-0">
                                             <option value="3">3条</option>
                                             <option value="5" selected>5条</option>
+                                        </select>
+                                        <label class="text-xs font-semibold text-on-surface-variant ml-1">长度</label>
+                                        <select id="length-select" class="bg-surface-container border border-outline-variant rounded-xl text-xs py-1 px-2 focus:ring-0">
+                                            <option value="">不限</option>
+                                            <option value="slogan">一句话</option>
+                                            <option value="short">短(50字)</option>
+                                            <option value="medium" selected>中(150字)</option>
+                                            <option value="long">长(300字+)</option>
                                         </select>
                                     </div>
                                     <div class="flex gap-2">
@@ -601,8 +643,14 @@
                             <span class="text-sm font-bold text-on-surface">AI 生成文案方案</span>
                         </div>
                         <div class="flex items-center space-x-2">
+                            <button onclick="regenerateCopywriting()" class="flex items-center space-x-1 px-3 py-1.5 rounded-lg hover:bg-surface-container transition-colors text-on-surface-variant" title="用相同设置再生成一批">
+                                <span class="material-symbols-outlined text-[18px]">refresh</span><span class="text-xs">换一批</span>
+                            </button>
                             <button onclick="copyAllCopyResults()" class="flex items-center space-x-1 px-3 py-1.5 rounded-lg hover:bg-surface-container transition-colors text-on-surface-variant">
                                 <span class="material-symbols-outlined text-[18px]">content_copy</span><span class="text-xs">复制全部</span>
+                            </button>
+                            <button onclick="copyAllCopyResultsPlain()" class="flex items-center space-x-1 px-3 py-1.5 rounded-lg hover:bg-surface-container transition-colors text-on-surface-variant" title="去掉方案标记，复制可直接发布的纯文本">
+                                <span class="material-symbols-outlined text-[18px]">notes</span><span class="text-xs">复制纯文本</span>
                             </button>
                             <button onclick="exportResult('docx', currentCopyResultText, '营销文案方案')" class="flex items-center space-x-1 px-3 py-1.5 rounded-lg hover:bg-surface-container transition-colors text-on-surface-variant">
                                 <span class="material-symbols-outlined text-[18px]">description</span><span class="text-xs">Word</span>
@@ -1266,21 +1314,114 @@
     }
 
     // ============== 2. Copywriting Generation ==============
-    let selectedStyle = '';
+    let selectedStyles = [];
+    let customStyles = [];
     let currentCopyResultText = '';
     let currentSchemes = [];
+    let rewriteResults = {};
+    let variantResults = {};
+    let lastCopyParams = null;
+
+    function getCombinedStyle() {
+        const all = [...selectedStyles, ...customStyles];
+        return all.length ? all.join('、') : '';
+    }
 
     function selectStyle(btn) {
-        document.querySelectorAll('.style-tag').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        selectedStyle = btn.dataset.style;
+        const s = btn.dataset.style;
+        btn.classList.toggle('selected');
+        if (btn.classList.contains('selected')) {
+            if (!selectedStyles.includes(s)) selectedStyles.push(s);
+        } else {
+            selectedStyles = selectedStyles.filter(x => x !== s);
+        }
+    }
+
+    function addCustomStyle() {
+        const inp = document.getElementById('custom-style-input');
+        const v = (inp && inp.value || '').trim();
+        if (inp) inp.value = '';
+        if (!v || customStyles.includes(v) || selectedStyles.includes(v)) return;
+        customStyles.push(v);
+        renderCustomStyles();
+    }
+
+    function removeCustomStyle(idx) {
+        customStyles.splice(idx, 1);
+        renderCustomStyles();
+    }
+
+    function renderCustomStyles() {
+        const box = document.getElementById('custom-style-tags');
+        if (!box) return;
+        box.innerHTML = customStyles.map((s, i) =>
+            `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-primary-fixed/60 text-primary text-xs font-medium">${escapeHtml(s)}<button onclick="removeCustomStyle(${i})" class="hover:opacity-70 -mr-1"><span class="material-symbols-outlined text-[14px]">close</span></button></span>`
+        ).join('');
+    }
+
+    function toggleSellingPointsBox() {
+        const box = document.getElementById('selling-points-box');
+        const ch = document.getElementById('sp-chevron');
+        const hidden = box.classList.toggle('hidden');
+        if (ch) ch.textContent = hidden ? 'expand_more' : 'expand_less';
+    }
+
+    async function extractSellingPoints() {
+        const scene = document.getElementById('scene-input').value.trim();
+        if (scene.length < 5) { showError('copy', '请先在下方输入产品/场景描述'); return; }
+        hideError('copy');
+        const loading = document.getElementById('sp-loading');
+        const result = document.getElementById('sp-result');
+        loading.classList.remove('hidden');
+        result.classList.add('hidden');
+        try {
+            const response = await fetch('/api/copywriting/selling-points', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ scene }),
+            });
+            const data = await response.json();
+            if (response.ok && data.success) {
+                result.innerHTML = `<div class="markdown-content">${renderMarkdown(data.result)}</div>`;
+                result.classList.remove('hidden');
+                window._lastSellingPoints = data.result;
+            } else {
+                result.innerHTML = `<div class="text-on-error-container">${escapeHtml(data.error || '提取失败')}</div>`;
+                result.classList.remove('hidden');
+            }
+        } catch (e) {
+            result.innerHTML = `<div class="text-on-error-container">网络连接异常</div>`;
+            result.classList.remove('hidden');
+        } finally {
+            loading.classList.add('hidden');
+        }
+    }
+
+    function appendSellingPoints() {
+        if (!window._lastSellingPoints) { showError('copy', '请先点击「提取核心卖点」'); return; }
+        hideError('copy');
+        const inp = document.getElementById('scene-input');
+        // 先移除已追加过的卖点段，避免重复点击导致内容累积
+        let cur = inp.value.replace(/\n*核心卖点参考：[\s\S]*$/, '').trim();
+        const plain = stripMarkdown(window._lastSellingPoints);
+        inp.value = (cur + '\n\n核心卖点参考：\n' + plain).trim();
+        showToast('已追加到场景描述');
     }
 
     function clearCopyInput() {
         document.getElementById('scene-input').value = '';
         document.getElementById('count-select').value = '5';
+        document.getElementById('competitor-input').value = '';
         document.querySelectorAll('.style-tag').forEach(b => b.classList.remove('selected'));
-        selectedStyle = '';
+        selectedStyles = [];
+        customStyles = [];
+        renderCustomStyles();
+        // 清空卖点提取区，避免残留
+        window._lastSellingPoints = null;
+        const spResult = document.getElementById('sp-result');
+        if (spResult) { spResult.classList.add('hidden'); spResult.innerHTML = ''; }
+        const spLoading = document.getElementById('sp-loading');
+        if (spLoading) spLoading.classList.add('hidden');
         hideCopyResult();
         hideError('copy');
     }
@@ -1293,32 +1434,41 @@
     async function generateCopywriting() {
         const scene = document.getElementById('scene-input').value.trim();
         const count = document.getElementById('count-select').value;
-        if (!scene) { showError('copy', '请输入场景描述'); return; }
+        const length = document.getElementById('length-select').value;
+        const competitor = document.getElementById('competitor-input').value.trim();
+        const isBenchmark = competitor.length >= 5;
+        if (!scene && !isBenchmark) { showError('copy', '请输入场景描述'); return; }
         hideError('copy');
         hideCopyResult();
-        
+
+        const url = isBenchmark ? '/api/copywriting/benchmark' : '/api/copywriting/generate';
+        const payload = isBenchmark
+            ? { competitor, scene, count: parseInt(count) }
+            : { scene, style: getCombinedStyle() || '默认风格', count: parseInt(count), length };
+        lastCopyParams = { url, payload };
+
         document.getElementById('copy-loading-state').classList.remove('hidden');
         document.getElementById('copy-generate-btn').disabled = true;
         try {
-            const response = await fetch('/api/copywriting/generate', {
+            const response = await fetch(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ scene, style: selectedStyle || '默认风格', count: parseInt(count) }),
+                body: JSON.stringify(payload),
             });
             const data = await response.json();
             if (response.ok) {
                 let results = data.result || data.copywriting || data.results || [];
                 if (typeof results === 'string') results = [results];
-                
-                showCopyResults(results);
-                addChatMessage('copy', scene, '创意文案生成');
-                
+
+                showCopyResults(results, isBenchmark ? 'benchmark' : 'generate');
+                addChatMessage('copy', scene || competitor, isBenchmark ? '竞品对标文案' : '创意文案生成');
+
                 saveHistory({
                     tool: 'copywriting',
-                    title: '文案生成 - ' + (selectedStyle || '默认') + ' - ' + new Date().toLocaleString('zh-CN'),
-                    input_text: scene,
+                    title: (isBenchmark ? '竞品对标 - ' : '文案生成 - ') + (getCombinedStyle() || '默认') + ' - ' + new Date().toLocaleString('zh-CN'),
+                    input_text: scene || competitor,
                     output_text: currentCopyResultText,
-                    meta: { style: selectedStyle || '默认', count: parseInt(count) },
+                    meta: { style: getCombinedStyle() || '默认', count: parseInt(count), mode: isBenchmark ? 'benchmark' : 'generate' },
                 });
             } else {
                 showError('copy', data.error || '生成失败');
@@ -1331,19 +1481,128 @@
         }
     }
 
-    function showCopyResults(results) {
+    function toggleBenchmarkBox() {
+        const box = document.getElementById('benchmark-box');
+        const chevron = document.getElementById('benchmark-chevron');
+        const hidden = box.classList.toggle('hidden');
+        if (chevron) chevron.textContent = hidden ? 'expand_more' : 'expand_less';
+    }
+
+    async function regenerateCopywriting() {
+        if (!lastCopyParams) { generateCopywriting(); return; }
+        hideError('copy');
+        document.getElementById('copy-loading-state').classList.remove('hidden');
+        try {
+            const response = await fetch(lastCopyParams.url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(lastCopyParams.payload),
+            });
+            const data = await response.json();
+            if (response.ok) {
+                let results = data.result || '';
+                if (typeof results === 'string') results = [results];
+                const mode = lastCopyParams.url.includes('benchmark') ? 'benchmark' : 'generate';
+                showCopyResults(results, mode);
+            } else {
+                showError('copy', data.error || '生成失败');
+            }
+        } catch (e) {
+            showError('copy', '网络连接异常');
+        } finally {
+            document.getElementById('copy-loading-state').classList.add('hidden');
+        }
+    }
+
+    // 去掉「方案X」标题与 Markdown 标记，拼成可直接发布的纯文本
+    function plainifySchemes() {
+        if (currentSchemes.length > 0) {
+            return currentSchemes.map(s => stripMarkdown(s.content)).join('\n\n');
+        }
+        return stripMarkdown(currentCopyResultText);
+    }
+
+    function stripMarkdown(t) {
+        if (!t) return '';
+        return t
+            .replace(/^#{1,6}\s*/gm, '')          // 标题井号
+            .replace(/\*\*(.+?)\*\*/g, '$1')       // 加粗
+            .replace(/\*(.+?)\*/g, '$1')            // 斜体
+            .replace(/^[-*]\s+/gm, '')              // 列表符号
+            .replace(/^>\s?/gm, '')                 // 引用
+            .replace(/`/g, '')                       // 代码反引号
+            .replace(/^方案[一二三四五六七八九十\d]+[:：、.\s]\s*/gm, '') // 方案X 前缀
+            .replace(/\n{3,}/g, '\n\n')
+            .trim();
+    }
+
+    function copyAllCopyResultsPlain() {
+        copyText(plainifySchemes());
+    }
+
+    async function scoreScheme(index) {
+        const scheme = currentSchemes[index];
+        if (!scheme) return;
+        const scene = document.getElementById('scene-input').value.trim();
+        const loading = document.getElementById(`score-loading-${index}`);
+        const resultBox = document.getElementById(`score-result-${index}`);
+        loading.classList.remove('hidden');
+        resultBox.classList.add('hidden');
+        try {
+            const response = await fetch('/api/copywriting/score', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: scheme.content, scene }),
+            });
+            const data = await response.json();
+            if (response.ok && data.success) {
+                resultBox.innerHTML = `
+                    <div class="flex items-center gap-1.5 mb-2 text-primary text-xs font-semibold">
+                        <span class="material-symbols-outlined text-[16px]">insights</span><span>AI 多维点评</span>
+                    </div>
+                    <div class="markdown-content text-sm leading-relaxed">${renderMarkdown(data.result)}</div>
+                `;
+                resultBox.classList.remove('hidden');
+            } else {
+                resultBox.innerHTML = `<div class="text-xs text-on-error-container">${escapeHtml(data.error || '评分失败')}</div>`;
+                resultBox.classList.remove('hidden');
+            }
+        } catch (e) {
+            resultBox.innerHTML = `<div class="text-xs text-on-error-container">网络连接异常</div>`;
+            resultBox.classList.remove('hidden');
+        } finally {
+            loading.classList.add('hidden');
+        }
+    }
+
+    function showCopyResults(results, mode) {
         const container = document.getElementById('copy-result-list');
         container.innerHTML = '';
         currentSchemes = [];
+        rewriteResults = {};
+        variantResults = {};
         let content = Array.isArray(results) ? results.join('\n\n') : results;
         currentCopyResultText = content;
-        
-        const schemes = parseMarkdownSchemes(content);
+
+        // 竞品对标：结构是「竞品分析/我的方案/最推荐」，不按方案拆分，整段渲染
+        if (mode === 'benchmark') {
+            const card = document.createElement('div');
+            card.className = 'scheme-card rounded-2xl p-6';
+            card.innerHTML = `<div class="markdown-content text-sm leading-relaxed">${renderMarkdown(content)}</div>`;
+            container.appendChild(card);
+            renderComplianceBanner(content, container);
+            showRightPanel('copy');
+            return;
+        }
+
+        // 普通生成：先切出「最推荐」段，再拆分方案
+        const { body, recommend } = extractRecommend(content);
+        const schemes = parseMarkdownSchemes(body);
         currentSchemes = schemes;
         if (schemes.length === 0) {
             const card = document.createElement('div');
             card.className = 'scheme-card rounded-2xl p-6';
-            card.innerHTML = `<div class="markdown-content">${renderMarkdown(content)}</div>`;
+            card.innerHTML = `<div class="markdown-content">${renderMarkdown(body)}</div>`;
             container.appendChild(card);
         } else {
             schemes.forEach((scheme, index) => {
@@ -1355,21 +1614,197 @@
                         <div class="flex-grow min-w-0">
                             <h3 class="text-sm font-bold text-primary mb-3">${escapeHtml(scheme.title || '方案')}</h3>
                             <div class="markdown-content text-sm leading-relaxed">${renderMarkdown(scheme.content)}</div>
-                            <button onclick="copyCopyScheme(${index})" class="mt-3 text-primary text-xs flex items-center gap-1 hover:underline font-semibold">
-                                <span class="material-symbols-outlined text-[16px]">content_copy</span><span>复制此方案</span>
-                            </button>
+                            <div class="flex items-center gap-4 mt-3">
+                                <button onclick="copyCopyScheme(${index})" class="text-primary text-xs flex items-center gap-1 hover:underline font-semibold">
+                                    <span class="material-symbols-outlined text-[16px]">content_copy</span><span>复制此方案</span>
+                                </button>
+                                <button onclick="toggleRewriteBox(${index})" class="text-primary text-xs flex items-center gap-1 hover:underline font-semibold">
+                                    <span class="material-symbols-outlined text-[16px]">edit</span><span>改写</span>
+                                </button>
+                                <button onclick="variantScheme(${index})" class="text-primary text-xs flex items-center gap-1 hover:underline font-semibold">
+                                    <span class="material-symbols-outlined text-[16px]">auto_awesome_motion</span><span>生成相似</span>
+                                </button>
+                                <button onclick="scoreScheme(${index})" class="text-primary text-xs flex items-center gap-1 hover:underline font-semibold">
+                                    <span class="material-symbols-outlined text-[16px]">insights</span><span>AI 点评</span>
+                                </button>
+                            </div>
+                            <div id="rewrite-box-${index}" class="hidden mt-3 p-3 rounded-xl bg-surface-container border border-outline-variant">
+                                <label class="block text-xs font-semibold text-on-surface-variant mb-1.5">改写为什么风格？</label>
+                                <div class="flex flex-wrap gap-1.5 mb-2">
+                                    ${['更简洁有力','更口语化','更正式专业','更有情绪感染力','更适合短视频'].map(s =>
+                                        `<button type="button" onclick="pickRewriteStyle(${index}, '${s}')" class="rewrite-style-tag px-2 py-1 rounded-lg border border-outline-variant text-on-surface-variant text-xs hover:border-primary">${s}</button>`
+                                    ).join('')}
+                                </div>
+                                <div class="flex gap-2">
+                                    <input id="rewrite-input-${index}" type="text" placeholder="或自定义目标风格…" class="flex-grow bg-background border border-outline-variant rounded-lg text-xs py-1.5 px-2 focus:ring-1 focus:ring-primary focus:outline-none" />
+                                    <button onclick="rewriteScheme(${index})" class="px-3 py-1.5 bg-primary text-on-primary rounded-lg text-xs font-semibold hover:opacity-90 whitespace-nowrap">改写</button>
+                                </div>
+                                <div id="rewrite-loading-${index}" class="hidden mt-2 text-xs text-primary flex items-center gap-1.5">
+                                    <span class="material-symbols-outlined animate-spin text-[14px]">progress_activity</span><span>正在改写…</span>
+                                </div>
+                                <div id="rewrite-result-${index}" class="hidden mt-3 pt-3 border-t border-outline-variant"></div>
+                            </div>
+                            <div id="variant-loading-${index}" class="hidden mt-3 text-xs text-primary flex items-center gap-1.5">
+                                <span class="material-symbols-outlined animate-spin text-[14px]">progress_activity</span><span>正在生成相似文案…</span>
+                            </div>
+                            <div id="variant-result-${index}" class="hidden mt-3 p-3 rounded-xl bg-surface-container border border-outline-variant"></div>
+                            <div id="score-loading-${index}" class="hidden mt-3 text-xs text-primary flex items-center gap-1.5">
+                                <span class="material-symbols-outlined animate-spin text-[14px]">progress_activity</span><span>正在评分…</span>
+                            </div>
+                            <div id="score-result-${index}" class="hidden mt-3 p-3 rounded-xl bg-primary-fixed/20 border border-primary/30"></div>
                         </div>
                     </div>
                 `;
                 container.appendChild(card);
             });
         }
+        // 「最推荐」单独渲染成高亮卡片
+        if (recommend) {
+            const recCard = document.createElement('div');
+            recCard.className = 'scheme-card rounded-2xl p-5 border border-primary/40 bg-primary-fixed/30';
+            recCard.innerHTML = `<div class="markdown-content text-sm leading-relaxed">${renderMarkdown(recommend)}</div>`;
+            container.appendChild(recCard);
+        }
+        renderComplianceBanner(content, container);
         showRightPanel('copy');
+    }
+
+    // ===== 合规/敏感词检测（广告法绝对化用语 + 医疗保健夸大词）=====
+    const SENSITIVE_WORDS = [
+        // 广告法绝对化用语
+        '最佳','最好','最优','最强','最低','最高','最便宜','最先进','第一','顶级','极致','极品',
+        '国家级','世界级','全球第一','全国第一','唯一','独一无二','绝无仅有','史无前例','空前绝后',
+        '王牌','领袖','领导品牌','冠军','金牌','销量第一','遥遥领先',
+        // 医疗保健夸大/违禁
+        '治愈','根治','药到病除','100%有效','无效退款','包治','特效','纯天然无副作用',
+        '抗癌','防癌','延年益寿','返老还童','立竿见影','彻底解决',
+        // 虚假承诺
+        '永久','终身免费','零风险','稳赚','必赚','保证'
+    ];
+
+    function scanSensitiveWords(text) {
+        if (!text) return [];
+        const hits = new Set();
+        SENSITIVE_WORDS.forEach(w => { if (text.includes(w)) hits.add(w); });
+        return [...hits];
+    }
+
+    function renderComplianceBanner(content, container) {
+        const hits = scanSensitiveWords(content);
+        if (hits.length === 0) return;
+        const banner = document.createElement('div');
+        banner.className = 'rounded-2xl p-4 mb-2 bg-error-container text-on-error-container border border-outline-variant';
+        banner.innerHTML = `
+            <div class="flex items-center gap-2 mb-1.5 text-sm font-bold">
+                <span class="material-symbols-outlined text-[18px]">gpp_maybe</span>
+                <span>合规提醒：检测到 ${hits.length} 个潜在风险词</span>
+            </div>
+            <div class="text-xs leading-relaxed">
+                以下词语可能违反《广告法》或平台规则（绝对化用语 / 医疗夸大 / 虚假承诺），发布前建议替换：
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                    ${hits.map(w => `<span class="px-2 py-0.5 rounded-md bg-error/15 font-semibold">${escapeHtml(w)}</span>`).join('')}
+                </div>
+            </div>
+        `;
+        container.insertBefore(banner, container.firstChild);
     }
 
     function copyCopyScheme(index) {
         const s = currentSchemes[index];
         if (s) copyText(`${s.title}\n\n${s.content}`);
+    }
+
+    function toggleRewriteBox(index) {
+        const box = document.getElementById(`rewrite-box-${index}`);
+        if (box) box.classList.toggle('hidden');
+    }
+
+    function pickRewriteStyle(index, style) {
+        const input = document.getElementById(`rewrite-input-${index}`);
+        if (input) input.value = style;
+    }
+
+    async function rewriteScheme(index) {
+        const scheme = currentSchemes[index];
+        if (!scheme) return;
+        const style = (document.getElementById(`rewrite-input-${index}`).value || '').trim() || '更简洁有力';
+        const loading = document.getElementById(`rewrite-loading-${index}`);
+        const resultBox = document.getElementById(`rewrite-result-${index}`);
+
+        loading.classList.remove('hidden');
+        resultBox.classList.add('hidden');
+        try {
+            const response = await fetch('/api/copywriting/rewrite', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: scheme.content, style }),
+            });
+            const data = await response.json();
+            if (response.ok && data.success) {
+                resultBox.innerHTML = `
+                    <div class="flex items-center gap-1.5 mb-2 text-primary text-xs font-semibold">
+                        <span class="material-symbols-outlined text-[16px]">auto_awesome</span>
+                        <span>改写结果（${escapeHtml(style)}）</span>
+                    </div>
+                    <div class="markdown-content text-sm leading-relaxed">${renderMarkdown(data.result)}</div>
+                    <button onclick="copyText(rewriteResults[${index}])" class="mt-2 text-primary text-xs flex items-center gap-1 hover:underline font-semibold">
+                        <span class="material-symbols-outlined text-[16px]">content_copy</span><span>复制改写结果</span>
+                    </button>
+                `;
+                rewriteResults[index] = data.result;
+                resultBox.classList.remove('hidden');
+                renderComplianceBanner(data.result, resultBox);
+            } else {
+                resultBox.innerHTML = `<div class="text-xs text-on-error-container">${escapeHtml(data.error || '改写失败')}</div>`;
+                resultBox.classList.remove('hidden');
+            }
+        } catch (e) {
+            resultBox.innerHTML = `<div class="text-xs text-on-error-container">网络连接异常</div>`;
+            resultBox.classList.remove('hidden');
+        } finally {
+            loading.classList.add('hidden');
+        }
+    }
+
+    async function variantScheme(index) {
+        const scheme = currentSchemes[index];
+        if (!scheme) return;
+        const length = document.getElementById('length-select').value;
+        const loading = document.getElementById(`variant-loading-${index}`);
+        const resultBox = document.getElementById(`variant-result-${index}`);
+
+        loading.classList.remove('hidden');
+        resultBox.classList.add('hidden');
+        try {
+            const response = await fetch('/api/copywriting/variant', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: scheme.content, count: 3, length }),
+            });
+            const data = await response.json();
+            if (response.ok && data.success) {
+                variantResults[index] = data.result;
+                resultBox.innerHTML = `
+                    <div class="flex items-center gap-1.5 mb-2 text-primary text-xs font-semibold">
+                        <span class="material-symbols-outlined text-[16px]">auto_awesome_motion</span>
+                        <span>相似变体（同风格）</span>
+                    </div>
+                    <div class="markdown-content text-sm leading-relaxed">${renderMarkdown(data.result)}</div>
+                    <button onclick="copyText(variantResults[${index}])" class="mt-2 text-primary text-xs flex items-center gap-1 hover:underline font-semibold">
+                        <span class="material-symbols-outlined text-[16px]">content_copy</span><span>复制变体</span>
+                    </button>
+                `;
+                resultBox.classList.remove('hidden');
+            } else {
+                resultBox.innerHTML = `<div class="text-xs text-on-error-container">${escapeHtml(data.error || '生成失败')}</div>`;
+                resultBox.classList.remove('hidden');
+            }
+        } catch (e) {
+            resultBox.innerHTML = `<div class="text-xs text-on-error-container">网络连接异常</div>`;
+            resultBox.classList.remove('hidden');
+        } finally {
+            loading.classList.add('hidden');
+        }
     }
 
     function copyAllCopyResults() {
@@ -1380,19 +1815,38 @@
         }
     }
 
+    // 从完整文本中切出「最推荐」段落，返回 { body, recommend }
+    function extractRecommend(text) {
+        if (!text) return { body: text, recommend: '' };
+        const m = text.match(/(#{1,3}\s*⭐?\s*最推荐[\s\S]*)$/);
+        if (m) {
+            return { body: text.slice(0, m.index).trim(), recommend: m[1].trim() };
+        }
+        return { body: text, recommend: '' };
+    }
+
     function parseMarkdownSchemes(text) {
         if (!text) return [];
-        const splitRegex = /(#{1,3}\s*方案[\u4e00-\u9fa5\d]+[^\n]*|方案[\u4e00-\u9fa5\d]+[:：][^\n]*)/g;
+        // 识别多种方案标题词，避免"风格X/选项X"被当成独立分类而与内容拆散
+        const WORDS = '方案|风格|选项|版本|类型|方向|创意|思路';
+        const splitRegex = new RegExp(
+            '(#{1,3}\\s*(?:' + WORDS + ')[\\u4e00-\\u9fa5\\d]+[^\\n]*' +
+            '|(?:' + WORDS + ')[\\u4e00-\\u9fa5\\d]+[:：][^\\n]*)', 'g'
+        );
+        const headingTest = new RegExp('^(#{1,3}\\s*(?:' + WORDS + ')|(?:' + WORDS + ')[\\u4e00-\\u9fa5\\d]+[:：])');
         const parts = text.split(splitRegex);
         const schemes = [];
         let hasHeading = false;
+        const chineseNums = ['一', '二', '三', '四', '五', '六', '七', '八'];
 
         for (let i = 0; i < parts.length; i++) {
             let part = parts[i];
             if (!part) continue;
-            if (/^(#{1,3}\s*方案|方案[\u4e00-\u9fa5\d]+[:：])/.test(part)) {
+            if (headingTest.test(part)) {
                 hasHeading = true;
                 let title = part.replace(/^#{1,3}\s*/, '').trim().replace(/[:：]\s*$/, '');
+                // 统一显示为"方案X"，让风格信息归入方案而非独立成类
+                title = title.replace(/^(风格|选项|版本|类型|方向|创意|思路)(?=[\u4e00-\u9fa5\d]+)/, '方案');
                 schemes.push({ title, content: '' });
             } else if (hasHeading && schemes.length > 0) {
                 part = part.replace(/^---\s*$/gm, '').trim();
@@ -1401,12 +1855,25 @@
                 }
             }
         }
+        // fallback：没有方案/风格标题时，优先按 markdown 标题行分隔（标题+内容绑定，不拆散）
         if (schemes.length === 0 && text.trim()) {
-            const paras = text.split(/\n\s*\n+/).map(p => p.trim()).filter(Boolean);
-            const chineseNums = ['一', '二', '三', '四', '五'];
-            paras.forEach((p, i) => {
-                schemes.push({ title: `方案${chineseNums[i] || (i + 1)}`, content: p });
-            });
+            const segs = text.split(/^(#{2,4}\s+.+)$/gm);
+            const blocks = [];
+            for (let i = 0; i < segs.length; i++) {
+                if (/^#{2,4}\s+/.test(segs[i])) {
+                    const body = (segs[i + 1] || '').trim();
+                    if (body) blocks.push({ title: segs[i].replace(/^#{2,4}\s*/, '').trim(), content: body });
+                    i++;
+                }
+            }
+            if (blocks.length > 0) {
+                blocks.forEach((b, i) => schemes.push({ title: b.title || `方案${chineseNums[i] || (i + 1)}`, content: b.content }));
+            } else {
+                const paras = text.split(/\n\s*\n+/).map(p => p.trim()).filter(Boolean);
+                paras.forEach((p, i) => {
+                    schemes.push({ title: `方案${chineseNums[i] || (i + 1)}`, content: p });
+                });
+            }
         }
         schemes.forEach(s => s.content = s.content.trim());
         return schemes;
@@ -1800,7 +2267,8 @@
                     showRightPanel('resume');
                 } else if (tool === 'copywriting') {
                     document.getElementById('scene-input').value = rec.input_text;
-                    showCopyResults(rec.output_text);
+                    const recMode = (rec.meta && rec.meta.mode) ? rec.meta.mode : 'generate';
+                    showCopyResults(rec.output_text, recMode);
                 } else if (tool === 'translate') {
                     currentTranslateText = rec.output_text;
                     currentTranslateExportText = rec.output_text;
@@ -1826,6 +2294,100 @@
             showToast('加载失败', 'error');
         }
     }
+</script>
+
+<!-- ====== 流式拦截（不改已有代码，在末尾追加）====== -->
+<script>
+(function() {
+    const STREAM_MAP = {
+        '/api/resume/optimize': { stream: '/api/resume/optimize_stream', tool: 'resume', resultId: 'resume-result-content' },
+        '/api/copywriting/generate': { stream: '/api/copywriting/generate_stream', tool: 'copy', resultId: 'copy-result-list' },
+        '/api/translate/translate': { stream: '/api/translate/translate_stream', tool: 'translate', resultId: 'translate-result-content' },
+        '/api/pdf/upload': { stream: '/api/pdf/upload_stream', tool: 'pdf', resultId: 'pdf-result-content' },
+        '/api/csv/upload': { stream: '/api/csv/upload_stream', tool: 'csv', resultId: 'csv-result-content' },
+    };
+    const origFetch = window.fetch;
+    window.fetch = async function(url, opts) {
+        const u = typeof url === 'string' ? url : (url && url.url) || '';
+        const cfg = STREAM_MAP[u];
+        if (!cfg) return origFetch.apply(this, arguments);
+
+        const resp = await origFetch.call(this, cfg.stream, opts);
+        if (!resp.ok) return resp;
+
+        const reader = resp.body.getReader();
+        const dec = new TextDecoder();
+        let buf = '', full = '', meta = {}, lastFlush = 0, firstChunk = true;
+        const tool = cfg.tool;
+
+        let errorOccurred = false;
+
+        function flush() {
+            lastFlush = Date.now();
+            const el = document.getElementById(cfg.resultId);
+            if (el && typeof renderMarkdown === 'function' && full) {
+                el.innerHTML = renderMarkdown(full);
+            }
+            // 文案工具需要同步 currentCopyResultText（saveHistory 用）
+            if (tool === 'copy' && typeof currentCopyResultText !== 'undefined') {
+                currentCopyResultText = full;
+            }
+        }
+
+        function onFirstChunk() {
+            firstChunk = false;
+            if (typeof showRightPanel === 'function') showRightPanel(tool);
+            const ls = document.getElementById(tool + '-loading-state');
+            if (ls) ls.classList.add('hidden');
+        }
+
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+            const lines = buf.split('\n');
+            buf = lines.pop();
+            for (const line of lines) {
+                if (!line.startsWith('data: ')) continue;
+                try {
+                    const d = JSON.parse(line.slice(6));
+                    if (d.error) {
+                        errorOccurred = true;
+                        full = d.error;
+                        if (firstChunk) onFirstChunk();
+                        if (typeof showError === 'function') showError(tool, d.error);
+                        break;
+                    }
+                    if (d.preview) meta.preview = d.preview;
+                    if (d.text_length !== undefined) meta.text_length = d.text_length;
+                    if (d.filename) meta.filename = d.filename;
+                    if (d.text) {
+                        if (firstChunk) onFirstChunk();
+                        full += d.text;
+                        if (lastFlush === 0 || Date.now() - lastFlush >= 200) flush();
+                    }
+                    if (d.done) break;
+                } catch(e) { /* skip */ }
+            }
+        }
+        if (firstChunk) onFirstChunk();
+        if (errorOccurred) {
+            // 返回错误 JSON，让已有代码走 error 分支
+            return new Response(JSON.stringify({ success: false, error: full }), {
+                status: 400, headers: { 'Content-Type': 'application/json' }
+            });
+        }
+        flush();
+
+        const body = { success: true, result: full };
+        if (meta.preview) body.preview = meta.preview;
+        if (meta.text_length !== undefined) body.text_length = meta.text_length;
+        if (meta.filename) body.filename = meta.filename;
+        return new Response(JSON.stringify(body), {
+            status: 200, headers: { 'Content-Type': 'application/json' }
+        });
+    };
+})();
 </script>
 </body>
 </html>
