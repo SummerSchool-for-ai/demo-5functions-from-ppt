@@ -282,11 +282,8 @@ class AIService:
             return {"success": False, "error": f"连接失败：{str(e)}"}
 
     # ---------- 业务调用 ----------
-    def chat(self, system_prompt: str, user_prompt: str, temperature: float = 0.7, strict: bool = False) -> str:
-        """统一的 AI 对话接口（带缓存 + 重试 + 超时 + 用量记录）。
-        :param strict: 为 True 时，调用失败（重试耗尽后）直接抛出异常，便于调用方做错误处理；
-                       为 False（默认）时返回带错误标记的模拟文本，保持向后兼容。
-        """
+    def chat(self, system_prompt: str, user_prompt: str, temperature: float = 0.7) -> str:
+        """统一的 AI 对话接口（带缓存 + 重试 + 超时 + 用量记录）。"""
         if self.use_mock or not self.client:
             return self._mock_response(system_prompt, user_prompt)
 
@@ -316,8 +313,6 @@ class AIService:
                 if attempt < 2 and self._is_retryable(e):
                     import time; time.sleep(2 ** attempt)
                     continue
-                if strict:
-                    raise
                 return self._friendly_error(e) + "\n\n" + self._mock_response(system_prompt, user_prompt)
 
     def chat_stream(self, system_prompt: str, user_prompt: str, temperature: float = 0.7):

@@ -76,7 +76,6 @@ def generate_copy():
             system_prompt=SYSTEM_PROMPT,
             user_prompt=user_prompt,
             temperature=0.8,  # 较高温度，增加创意性
-            strict=True,
         )
     except Exception as e:
         return jsonify({"success": False, "error": f"AI 生成失败：{str(e)}"}), 500
@@ -119,7 +118,6 @@ def variant_copy():
             system_prompt="你是资深文案策划师，擅长在保持风格一致的前提下创作多样化的文案变体。请用 Markdown 格式输出，结构清晰，用中文回答。" + COMPLIANCE_RULE,
             user_prompt=user_prompt,
             temperature=0.85,  # 略高温度，增加变体多样性
-            strict=True,
         )
     except Exception as e:
         return jsonify({"success": False, "error": f"AI 生成失败：{str(e)}"}), 500
@@ -167,7 +165,6 @@ def benchmark_copy():
             ),
             user_prompt=user_prompt,
             temperature=0.8,
-            strict=True,
         )
     except Exception as e:
         return jsonify({"success": False, "error": f"AI 生成失败：{str(e)}"}), 500
@@ -209,7 +206,6 @@ def rewrite_copy():
             system_prompt="你是资深文案策划师，擅长多种风格的文案创作。" + COMPLIANCE_RULE,
             user_prompt=rewrite_prompt,
             temperature=0.7,
-            strict=True,
         )
     except Exception as e:
         return jsonify({"success": False, "error": f"AI 改写失败：{str(e)}"}), 500
@@ -249,7 +245,6 @@ def selling_points():
             ),
             user_prompt=user_prompt,
             temperature=0.6,
-            strict=True,
         )
     except Exception as e:
         return jsonify({"success": False, "error": f"AI 提取失败：{str(e)}"}), 500
@@ -290,7 +285,6 @@ def score_copy():
             ),
             user_prompt=user_prompt,
             temperature=0.5,
-            strict=True,
         )
     except Exception as e:
         return jsonify({"success": False, "error": f"AI 评分失败：{str(e)}"}), 500
