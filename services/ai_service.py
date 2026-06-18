@@ -281,12 +281,14 @@ class AIService:
             return {"success": False, "error": f"连接失败：{str(e)}"}
 
     # ---------- 业务调用 ----------
-    def chat(self, system_prompt: str, user_prompt: str, temperature: float = 0.7) -> str:
+    def chat(self, system_prompt: str, user_prompt: str, temperature: float = 0.7, strict: bool = False) -> str:
         """
         统一的 AI 对话接口
         :param system_prompt: 系统提示词
         :param user_prompt: 用户输入
         :param temperature: 创造性程度 0-1
+        :param strict: 为 True 时，调用失败直接抛出异常，便于调用方做错误处理；
+                       为 False（默认）时保持向后兼容，失败时返回带错误标记的模拟文本。
         :return: AI 回复文本
         """
         if self.use_mock or not self.client:
@@ -303,6 +305,8 @@ class AIService:
             )
             return response.choices[0].message.content
         except Exception as e:
+            if strict:
+                raise
             return (
                 f"[AI 调用失败: {str(e)}，已切换到模拟返回]\n\n"
                 + self._mock_response(system_prompt, user_prompt)
